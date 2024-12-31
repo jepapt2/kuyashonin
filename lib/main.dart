@@ -94,11 +94,12 @@ class _MyHomePageState extends State<MyHomePage> {
       model: model,
       sampleRate: 44100,
       grammar: [
+        'な',
+        'む',
         'あ',
-        'い',
-        'う',
-        'え',
-        'お',
+        'み',
+        'だ',
+        'ぶつ',
       ],
     );
   }
