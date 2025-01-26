@@ -87,6 +87,8 @@
   - Riverpodのアノテーション
 - riverpod_generator: ^2.6.3
   - コード生成ツール
+- freezed_annotation: ^2.4.4
+  - イミュータブルなモデルクラスの定義
 
 # 音声処理関連
 - audio_streamer: ^4.0.0
