@@ -79,6 +79,15 @@
 - cupertino_icons: ^1.0.8
   - iOSスタイルのアイコンを提供
 
+# 状態管理関連
+- hooks_riverpod: ^2.6.1
+  - 宣言的な状態管理
+  - コード生成による型安全性
+- riverpod_annotation: ^2.6.1
+  - Riverpodのアノテーション
+- riverpod_generator: ^2.6.3
+  - コード生成ツール
+
 # 音声処理関連
 - audio_streamer: ^4.0.0
   - リアルタイム音声ストリーミング
