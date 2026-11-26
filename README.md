@@ -1,16 +1,13 @@
-# kuyashonin
+# 空也上人
 
-A new Flutter project.
+声でひらがなや短い音の並びを唱える、Unity 2Dの音声認識ゲームです。Androidの試作は日本語をオフラインで認識します。
 
-## Getting Started
+## 起動
 
-This project is a starting point for a Flutter application.
+1. Unity Hubで、このリポジトリのルートをプロジェクトとして開く。
+2. `ProjectSettings/ProjectVersion.txt` に記載のUnity Editorを使う。
+3. `Assets/Scenes/SampleScene.unity` を開いて Play を押す。エディターでは仮の入力で判定を試せる。
 
-A few resources to get you started if this is your first Flutter project:
+Android実機では、Unity Hubで Android Build Support（SDK・NDK・OpenJDKを含む）を追加する。Unityの Build Profiles で Android のプロファイルを作成して有効化し、USBデバッグを許可した端末をつないで Build And Run を実行する。
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Voskの日本語モデルは `Models/vosk-model-small-ja-0.22.zip` にあり、Androidビルドに同梱される。

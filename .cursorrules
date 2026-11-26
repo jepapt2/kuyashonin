@@ -69,52 +69,8 @@
 
 # 技術スタック
 
-## Flutter/Dart
-- Flutter SDK: ^3.5.0
-- Dart: ^3.5.0
-
-## 依存パッケージ
-### メイン依存関係
-# UI関連
-- cupertino_icons: ^1.0.8
-  - iOSスタイルのアイコンを提供
-
-# 状態管理関連
-- hooks_riverpod: ^2.6.1
-  - 宣言的な状態管理
-  - コード生成による型安全性
-- riverpod_annotation: ^2.6.1
-  - Riverpodのアノテーション
-- riverpod_generator: ^2.6.3
-  - コード生成ツール
-- freezed_annotation: ^2.4.4
-  - イミュータブルなモデルクラスの定義
-
-# 音声処理関連
-- audio_streamer: ^4.0.0
-  - リアルタイム音声ストリーミング
-  - PCMデータのバッファリング
-
-- vosk_flutter: ^0.3.48
-  - オフライン音声認識エンジン
-  - 日本語音声認識モデル対応
-
-# システム権限・ファイル関連
-- permission_handler: ^10.2.0
-  - システム権限管理
-  - マイク使用許可の制御
-
-- path_provider: ^2.1.2
-  - ファイルシステムアクセス
-  - モデルファイルの管理
-
-### 開発依存関係
-- flutter_lints: ^4.0.0
-- flutter_test: SDK
-
-## アセット
-- assets/models/
-
-## プラットフォーム
-- Android
-- iOS
+- Unity 6（Universal 2D）/ C#
+- Unity プロジェクトはリポジトリルートに配置
+- Android の録音とオフライン音声認識は Unity Microphone API と Vosk を使用
+- 日本語音声モデルは `Models/` に配置
+- Android を先行対象とし、iOS は今後対応
