@@ -42,12 +42,58 @@ public sealed class RecitationRound
         "きゃ ぶつ ぎょ あみ なむ"
     };
 
+    [Serializable]
+    public sealed class Stage
+    {
+        public StageRound[] rounds;
+    }
+
+    [Serializable]
+    public sealed class StageRound
+    {
+        public string introduction;
+        public Cue[] cues;
+        public float timeLimitSeconds;
+    }
+
+    [Serializable]
+    public sealed class Cue
+    {
+        public string reading;
+        public string image;
+        public bool showReading;
+    }
+
+    private readonly StageRound[] stageRounds;
+
+    public RecitationRound(Stage stage = null)
+    {
+        stageRounds = stage?.rounds ?? Array.Empty<StageRound>();
+        foreach (var item in stageRounds)
+        {
+            if (item == null || item.cues == null || item.cues.Length == 0 ||
+                item.cues.Any(cue => cue == null || string.IsNullOrWhiteSpace(cue.reading)) ||
+                float.IsNaN(item.timeLimitSeconds) || float.IsInfinity(item.timeLimitSeconds) ||
+                item.timeLimitSeconds <= 0)
+                throw new ArgumentException("Each stage round needs readings and a positive time limit.", nameof(stage));
+        }
+    }
+
+    public StageRound CurrentStageRound => promptIndex < stageRounds.Length ? stageRounds[promptIndex] : null;
+    public bool HasStage => stageRounds.Length > 0;
+    public int RoundNumber => promptIndex + 1;
+    public int RoundCount => stageRounds.Length;
+    public string Introduction => CurrentStageRound?.introduction ?? "";
+    public double TimeLimitSeconds => CurrentStageRound?.timeLimitSeconds ?? DurationSeconds;
+    private int SequenceIndex => promptIndex - stageRounds.Length;
     private int promptIndex;
-    private int KanaIndex => promptIndex - SequencePrompts.Length;
-    public bool IsSequence => promptIndex < SequencePrompts.Length;
+    private int KanaIndex => SequenceIndex - SequencePrompts.Length;
+    public bool IsSequence => HasStage || SequenceIndex < SequencePrompts.Length;
     private bool IsContextPrompt => KanaIndex >= SpokenTokens.Length;
     private (string Display, string Spoken, string Dictionary) ContextPrompt => ContextPrompts[KanaIndex - SpokenTokens.Length];
-    public string Prompt => IsSequence ? SequencePrompts[promptIndex] :
+    public string Prompt => CurrentStageRound is { } stageRound
+        ? string.Join(" ", stageRound.cues.Select(cue => cue.reading))
+        : IsSequence ? SequencePrompts[SequenceIndex] :
         IsContextPrompt ? ContextPrompt.Display : SpokenTokens[KanaIndex].Replace('ヴ', 'ゔ');
     public string Hint => IsContextPrompt && ContextPrompt.Display != ContextPrompt.Spoken ? ContextPrompt.Spoken : "";
 
@@ -115,7 +161,7 @@ public sealed class RecitationRound
         {
             "ぁ" => "small a", "ぃ" => "small i", "ぅ" => "small u", "ぇ" => "small e", "ぉ" => "small o",
             "ゃ" => "small ya", "ゅ" => "small yu", "ょ" => "small yo", "っ" => "small tsu", "ゎ" => "small wa",
-            "ぶつ" => "butsu", "なむ" => "namu", "あみ" => "ami",
+            "かさ" => "kasa", "ぶつ" => "butsu", "なむ" => "namu", "あみ" => "ami",
             "とぅ" => "tu", "いった" => "itta", "びゃ" => "bya", "ぴゃ" => "pya", "ぴょ" => "pyo",
             "三百" or "さんびゃく" => "sanbyaku", "八百" or "はっぴゃく" => "happyaku", "ぴょん" => "pyon",
             "ぢゃ" => "ja", "ぢゅ" => "ju", "ぢょ" => "jo",
@@ -126,19 +172,21 @@ public sealed class RecitationRound
     private static string Normalize(string kana) => kana.Replace('を', 'お').Replace('ぢ', 'じ')
         .Replace('づ', 'ず').Replace('ヴ', 'ゔ');
 
-    public enum Phase { Ready, Listening, Correct, Incorrect, TimedOut }
+    public enum Phase { Ready, Listening, Correct, Incorrect, TimedOut, Completed }
 
     public Phase State { get; private set; }
     private double deadline;
 
     public void Start(double now)
     {
-        deadline = now + DurationSeconds;
+        if (State != Phase.Ready)
+            return;
+        deadline = now + TimeLimitSeconds;
         State = Phase.Listening;
     }
 
     public double Remaining(double now) =>
-        State == Phase.Ready ? DurationSeconds : Math.Max(0, deadline - now);
+        State == Phase.Ready ? TimeLimitSeconds : Math.Max(0, deadline - now);
 
     public void Tick(double now)
     {
@@ -158,11 +206,37 @@ public sealed class RecitationRound
         State = matches ? Phase.Correct : Phase.Incorrect;
     }
 
-    public void Reset() => State = Phase.Ready;
+    public void Reset()
+    {
+        if (State != Phase.Completed)
+            State = Phase.Ready;
+    }
+
+    public void Restart()
+    {
+        promptIndex = 0;
+        State = Phase.Ready;
+    }
 
     public void Next()
     {
-        promptIndex = (promptIndex + 1) % (SequencePrompts.Length + SpokenTokens.Length + ContextPrompts.Length);
+        if (HasStage)
+        {
+            if (State == Phase.Incorrect || State == Phase.TimedOut)
+                Reset();
+            else if (State == Phase.Correct)
+            {
+                if (promptIndex + 1 == stageRounds.Length)
+                    State = Phase.Completed;
+                else
+                {
+                    promptIndex++;
+                    Reset();
+                }
+            }
+            return;
+        }
+        promptIndex = (promptIndex + 1) % (stageRounds.Length + SequencePrompts.Length + SpokenTokens.Length + ContextPrompts.Length);
         Reset();
     }
 }

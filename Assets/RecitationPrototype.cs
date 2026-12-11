@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -9,9 +10,12 @@ public sealed class RecitationPrototype : MonoBehaviour
     private static readonly Color Paper = new(0.96f, 0.91f, 0.81f);
     private static readonly Color Accent = new(0.88f, 0.64f, 0.35f);
 
-    private readonly RecitationRound round = new();
+    private RecitationRound round;
+    private RectTransform cueRow;
+    private RecitationRound.StageRound displayedStageRound;
     private Font font;
     private bool japanese;
+    private Text progressLabel;
     private Text countdown;
     private Text status;
     private Text promptLabel;
@@ -36,10 +40,14 @@ public sealed class RecitationPrototype : MonoBehaviour
 
     private void Awake()
     {
+        var stageFile = Resources.Load<TextAsset>("Stages/Stage01");
+        var stage = stageFile == null ? null : JsonUtility.FromJson<RecitationRound.Stage>(stageFile.text);
+        round = new RecitationRound(stage);
+
         font = Font.CreateDynamicFontFromOSFont(
             new[] { "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic" }, 32);
         japanese = font != null;
-        foreach (char glyph in "空也上人順番どおりに答える制限時間正解不もう一度仮入力認識結果語ぶつだむなあみを送切れ始め違秒・マイクを準備中使えません権限確認して話判定す聞取った内容…表示された文字を読む次へ左順、つげ唱録音開始処理三百八ゔぁぃぅぇぉゃゅょっゎを声に出す")
+        foreach (char glyph in "段階結果遊全ステージクリア新覚足「」空也上人順番どおりに答える制限時間正解不もう一度仮入力認識結果語ぶつだむなあみを送切れ始め違秒・マイクを準備中使えません権限確認して話判定す聞取った内容…表示された文字を読む次へ左順、つげ唱録音開始処理三百八ゔぁぃぅぇぉゃゅょっゎを声に出すかさ")
             japanese &= font != null && font.HasCharacter(glyph);
         if (!japanese)
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -66,6 +74,17 @@ public sealed class RecitationPrototype : MonoBehaviour
         Label(card, Copy("空也上人", "KUYA SHONIN"), 48, 0.83f, 0.96f, Paper);
         instructionLabel = Label(card, "", 26, 0.72f, 0.82f, Paper);
         promptLabel = Label(card, "", 68, 0.57f, 0.72f, Accent);
+        cueRow = new GameObject("Image and text cues", typeof(RectTransform), typeof(HorizontalLayoutGroup))
+            .GetComponent<RectTransform>();
+        Place(cueRow, card, new Vector2(0.04f, 0.56f), new Vector2(0.96f, 0.73f));
+        var cueLayout = cueRow.GetComponent<HorizontalLayoutGroup>();
+        cueLayout.spacing = 8;
+        cueLayout.childControlWidth = true;
+        cueLayout.childControlHeight = true;
+        cueLayout.childForceExpandWidth = true;
+        cueLayout.childForceExpandHeight = true;
+        cueRow.gameObject.SetActive(false);
+        progressLabel = Label(card, "", 22, 0.96f, 1f, Paper);
         countdown = Label(card, "", 36, 0.44f, 0.57f, Paper);
         status = Label(card, "", 27, 0.36f, 0.44f, Paper);
         transcriptLabel = Label(card, "", 24, 0.27f, 0.36f, Accent);
@@ -74,7 +93,7 @@ public sealed class RecitationPrototype : MonoBehaviour
         correct = MakeButton(card, "Simulate correct", Copy("仮入力・正しい文字", "Simulate correct"), 0.075f, 0.18f, 0.05f, 0.49f,
             () => SubmitTranscript(string.IsNullOrEmpty(round.Hint) ? round.Prompt : round.Hint), out _);
         incorrect = MakeButton(card, "Simulate incorrect", Copy("仮入力・違う文字", "Simulate incorrect"), 0.075f, 0.18f, 0.51f, 0.95f,
-            () => SubmitTranscript(round.IsSequence ? ReverseSequence(round.Prompt) : round.Prompt == "か" ? "き" : "か"), out _);
+            () => SubmitTranscript("[unk]"), out _);
 
 #if UNITY_ANDROID && !UNITY_EDITOR
         voice = gameObject.AddComponent<AndroidVoskInput>();
@@ -117,7 +136,11 @@ public sealed class RecitationPrototype : MonoBehaviour
 #if UNITY_ANDROID && !UNITY_EDITOR
         recognitionTiming = "";
 #endif
-        if (round.State == RecitationRound.Phase.Ready)
+        if (round.State == RecitationRound.Phase.Completed)
+        {
+            round.Restart();
+        }
+        else if (round.State == RecitationRound.Phase.Ready)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             preparing = true;
@@ -138,6 +161,9 @@ public sealed class RecitationPrototype : MonoBehaviour
 
     private void Render()
     {
+        bool completed = round.State == RecitationRound.Phase.Completed;
+        progressLabel.text = round.HasStage
+            ? Copy($"段階 {round.RoundNumber} / {round.RoundCount}", $"Step {round.RoundNumber} / {round.RoundCount}") : "";
         bool listening = round.State == RecitationRound.Phase.Listening;
         bool ready = round.State == RecitationRound.Phase.Ready;
         instructionLabel.text = round.IsSequence
@@ -145,14 +171,31 @@ public sealed class RecitationPrototype : MonoBehaviour
             : string.IsNullOrEmpty(round.Hint)
                 ? Copy("表示された文字を読む", "Read the character aloud")
             : Copy($"「{round.Hint}」と声に出す", $"Say {RecitationRound.Romanize(round.Hint)}");
+        if (ready && !string.IsNullOrEmpty(round.Introduction))
+            instructionLabel.text = Copy(round.Introduction, "Practice the new reading, then say the sounds in order");
+        if (completed)
+            instructionLabel.text = Copy("すべての段階をクリアしました", "You cleared every step");
         promptLabel.text = Copy(round.Prompt, RecitationRound.Romanize(round.Prompt));
+        RenderCues();
+        if (completed)
+        {
+            promptLabel.gameObject.SetActive(false);
+            cueRow.gameObject.SetActive(false);
+        }
+        else
+        {
+            bool hasImages = round.CurrentStageRound?.cues.Any(cue => !string.IsNullOrEmpty(cue.image)) == true;
+            promptLabel.gameObject.SetActive(!hasImages);
+            cueRow.gameObject.SetActive(hasImages);
+        }
         countdown.text = ready || listening ? $"{round.Remaining(Now):0.0} s" : "";
         status.text = round.State switch
         {
-            RecitationRound.Phase.Ready => Copy("制限時間 8 秒", "8 seconds to answer"),
+            RecitationRound.Phase.Ready => Copy($"制限時間 {round.TimeLimitSeconds:0.#} 秒", $"{round.TimeLimitSeconds:0.#} seconds to answer"),
             RecitationRound.Phase.Listening => Copy("仮入力で認識結果を送る", "Choose a simulated result below"),
             RecitationRound.Phase.Correct => Copy("正解", "Correct"),
             RecitationRound.Phase.Incorrect => Copy("不正解", "Incorrect"),
+            RecitationRound.Phase.Completed => Copy("ステージクリア", "Stage clear"),
             _ => Copy("時間切れ", "Time is up")
         };
         string visibleTranscript = japanese ? transcript : RecitationRound.Romanize(transcript);
@@ -160,7 +203,11 @@ public sealed class RecitationPrototype : MonoBehaviour
         transcriptLabel.text = string.IsNullOrWhiteSpace(visibleTranscript)
             ? ""
             : Copy("聞き取った内容  ", "Heard: ") + visibleTranscript.Trim();
-        actionCaption.text = ready ? Copy("始める", "Start") : Copy("次へ", "Next");
+        actionCaption.text = completed ? Copy("もう一度遊ぶ", "Play again")
+            : ready ? Copy("始める", "Start")
+            : round.HasStage && round.State != RecitationRound.Phase.Correct ? Copy("もう一度", "Try again")
+            : round.HasStage && round.RoundNumber == round.RoundCount ? Copy("結果へ", "Finish")
+            : Copy("次へ", "Next");
 #if UNITY_ANDROID && !UNITY_EDITOR
         if (!listening && !ready)
             countdown.text = recognitionTiming;
@@ -181,6 +228,51 @@ public sealed class RecitationPrototype : MonoBehaviour
         correct.gameObject.SetActive(listening);
         incorrect.gameObject.SetActive(listening);
 #endif
+    }
+
+    private void RenderCues()
+    {
+        var stageRound = round.CurrentStageRound;
+        if (stageRound == displayedStageRound)
+            return;
+
+        displayedStageRound = stageRound;
+        foreach (Transform child in cueRow)
+        {
+            child.gameObject.SetActive(false);
+            Destroy(child.gameObject);
+        }
+
+        bool hasImages = stageRound != null && stageRound.cues.Any(cue => !string.IsNullOrEmpty(cue.image));
+        promptLabel.gameObject.SetActive(!hasImages);
+        cueRow.gameObject.SetActive(hasImages);
+        if (!hasImages)
+            return;
+
+        foreach (var cue in stageRound.cues)
+        {
+            var slot = new GameObject("Cue", typeof(RectTransform)).GetComponent<RectTransform>();
+            slot.SetParent(cueRow, false);
+            string reading = Copy(cue.reading, RecitationRound.Romanize(cue.reading));
+            var photo = string.IsNullOrEmpty(cue.image) ? null : Resources.Load<Texture2D>(cue.image);
+            if (photo == null)
+            {
+                Label(slot, reading, 56, 0, 1, Accent);
+                continue;
+            }
+
+            var image = new GameObject("Photo", typeof(RawImage), typeof(AspectRatioFitter)).GetComponent<RawImage>();
+            image.texture = photo;
+            image.raycastTarget = false;
+            var photoArea = new GameObject("Photo area", typeof(RectTransform)).GetComponent<RectTransform>();
+            Place(photoArea, slot, new Vector2(0, cue.showReading ? 0.25f : 0), Vector2.one);
+            Place(image.rectTransform, photoArea, Vector2.zero, Vector2.one);
+            var fit = image.GetComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = (float)photo.width / photo.height;
+            if (cue.showReading)
+                Label(slot, reading, 24, 0, 0.25f, Paper);
+        }
     }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -223,13 +315,6 @@ public sealed class RecitationPrototype : MonoBehaviour
         }
     }
 #endif
-
-    private static string ReverseSequence(string prompt)
-    {
-        string[] sounds = prompt.Split(' ');
-        System.Array.Reverse(sounds);
-        return string.Join(" ", sounds);
-    }
 
     private string Copy(string ja, string en) => japanese ? ja : en;
 
