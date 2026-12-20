@@ -1,0 +1,114 @@
+{
+  "title": "長い並びに挑戦",
+  "difficulty": "中級",
+  "rounds": [
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 6,
+      "cues": [
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "なむ"
+        }
+      ]
+    },
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 6,
+      "cues": [
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "なむ"
+        }
+      ]
+    },
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 6,
+      "cues": [
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "あみ"
+        }
+      ]
+    },
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 6,
+      "cues": [
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "ぶつ"
+        }
+      ]
+    },
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 6,
+      "cues": [
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "だ"
+        }
+      ]
+    }
+  ]
+}

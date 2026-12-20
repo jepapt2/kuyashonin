@@ -45,6 +45,8 @@ public sealed class RecitationRound
     [Serializable]
     public sealed class Stage
     {
+        public string title;
+        public string difficulty;
         public StageRound[] rounds;
     }
 
@@ -176,6 +178,24 @@ public sealed class RecitationRound
 
     public Phase State { get; private set; }
     private double deadline;
+    private bool retried;
+    private bool awarded;
+    public int Score { get; private set; }
+    public int Combo { get; private set; }
+    public int MaxCombo { get; private set; }
+    public int ClearedRounds { get; private set; }
+    public int Failures { get; private set; }
+    public double Accuracy => ClearedRounds + Failures == 0 ? 0 :
+        100.0 * ClearedRounds / (ClearedRounds + Failures);
+    public string Grade => State != Phase.Completed ? "" : Failures == 0 ? "S" :
+        Failures <= RoundCount / 4 ? "A" : Failures <= RoundCount ? "B" : "C";
+
+    private void Fail()
+    {
+        Failures++;
+        Combo = 0;
+        retried = true;
+    }
 
     public void Start(double now)
     {
@@ -191,7 +211,10 @@ public sealed class RecitationRound
     public void Tick(double now)
     {
         if (State == Phase.Listening && now >= deadline)
+        {
             State = Phase.TimedOut;
+            Fail();
+        }
     }
 
     public void Submit(string finalTranscript, double now)
@@ -204,6 +227,16 @@ public sealed class RecitationRound
         bool matches = Normalize(answer) == Normalize(Expected) ||
             (IsContextPrompt && Normalize(answer) == Normalize(ContextPrompt.Spoken));
         State = matches ? Phase.Correct : Phase.Incorrect;
+        if (!matches)
+            Fail();
+        else if (!awarded)
+        {
+            awarded = true;
+            ClearedRounds++;
+            Combo++;
+            MaxCombo = Math.Max(MaxCombo, Combo);
+            Score += retried ? 500 : 1000 + 100 * Math.Min(Combo - 1, 4);
+        }
     }
 
     public void Reset()
@@ -215,6 +248,8 @@ public sealed class RecitationRound
     public void Restart()
     {
         promptIndex = 0;
+        Score = Combo = MaxCombo = ClearedRounds = Failures = 0;
+        retried = awarded = false;
         State = Phase.Ready;
     }
 
@@ -231,11 +266,13 @@ public sealed class RecitationRound
                 else
                 {
                     promptIndex++;
+                    retried = awarded = false;
                     Reset();
                 }
             }
             return;
         }
+        retried = awarded = false;
         promptIndex = (promptIndex + 1) % (stageRounds.Length + SequencePrompts.Length + SpokenTokens.Length + ContextPrompts.Length);
         Reset();
     }

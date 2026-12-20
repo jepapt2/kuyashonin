@@ -1,4 +1,6 @@
 {
+  "title": "読みの練習",
+  "difficulty": "入門",
   "rounds": [
     {
       "introduction": "「なむ」と声に出して覚える",
@@ -31,6 +33,18 @@
       ]
     },
     {
+      "introduction": "順番が変わります。左から順に唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "なむ"
+        }
+      ]
+    },
+    {
       "introduction": "「だ」と声に出して覚える",
       "timeLimitSeconds": 8,
       "cues": [
@@ -51,6 +65,21 @@
         },
         {
           "reading": "だ"
+        }
+      ]
+    },
+    {
+      "introduction": "順番が変わります。左から順に唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "あみ"
         }
       ]
     },
@@ -78,6 +107,24 @@
         },
         {
           "reading": "ぶつ"
+        }
+      ]
+    },
+    {
+      "introduction": "順番が変わります。左から順に唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "なむ"
         }
       ]
     },

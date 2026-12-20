@@ -1,0 +1,87 @@
+{
+  "title": "順番に挑戦",
+  "difficulty": "初級",
+  "rounds": [
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "なむ"
+        }
+      ]
+    },
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "なむ"
+        }
+      ]
+    },
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "あみ"
+        }
+      ]
+    },
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "だ"
+        }
+      ]
+    },
+    {
+      "introduction": "左から順に、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "ぶつ"
+        }
+      ]
+    }
+  ]
+}

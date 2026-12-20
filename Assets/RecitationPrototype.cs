@@ -11,6 +11,14 @@ public sealed class RecitationPrototype : MonoBehaviour
     private static readonly Color Accent = new(0.88f, 0.64f, 0.35f);
 
     private RecitationRound round;
+    private RecitationRound.Stage[] stages;
+    private int stageIndex;
+    private bool selecting = true;
+    private GameObject gameplay;
+    private GameObject selection;
+    private Text scoreLabel;
+    private Button stageSelect;
+    private Button nextStage;
     private RectTransform cueRow;
     private RecitationRound.StageRound displayedStageRound;
     private Font font;
@@ -40,14 +48,15 @@ public sealed class RecitationPrototype : MonoBehaviour
 
     private void Awake()
     {
-        var stageFile = Resources.Load<TextAsset>("Stages/Stage01");
-        var stage = stageFile == null ? null : JsonUtility.FromJson<RecitationRound.Stage>(stageFile.text);
-        round = new RecitationRound(stage);
+        stages = new[] { "Stage01", "Stage02", "Stage03" }
+            .Select(path => JsonUtility.FromJson<RecitationRound.Stage>(Resources.Load<TextAsset>("Stages/" + path).text))
+            .ToArray();
+        round = new RecitationRound(stages[0]);
 
         font = Font.CreateDynamicFontFromOSFont(
             new[] { "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic" }, 32);
         japanese = font != null;
-        foreach (char glyph in "段階結果遊全ステージクリア新覚足「」空也上人順番どおりに答える制限時間正解不もう一度仮入力認識結果語ぶつだむなあみを送切れ始め違秒・マイクを準備中使えません権限確認して話判定す聞取った内容…表示された文字を読む次へ左順、つげ唱録音開始処理三百八ゔぁぃぅぇぉゃゅょっゎを声に出すかさ")
+        foreach (char glyph in "選択挑戦長並入門初級中評価率最大失敗スコアンボ段階結果遊全ステージクリア新覚足「」空也上人順番どおりに答える制限時間正解不もう一度仮入力認識結果語ぶつだむなあみを送切れ始め違秒・マイクを準備中使えません権限確認して話判定す聞取った内容…表示された文字を読む次へ左順、つげ唱録音開始処理三百八ゔぁぃぅぇぉゃゅょっゎを声に出すかさ")
             japanese &= font != null && font.HasCharacter(glyph);
         if (!japanese)
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -72,6 +81,10 @@ public sealed class RecitationPrototype : MonoBehaviour
         fit.aspectRatio = 500f / 640f;
 
         Label(card, Copy("空也上人", "KUYA SHONIN"), 48, 0.83f, 0.96f, Paper);
+        var root = card;
+        card = new GameObject("Gameplay", typeof(RectTransform)).GetComponent<RectTransform>();
+        Place(card, root, Vector2.zero, Vector2.one);
+        gameplay = card.gameObject;
         instructionLabel = Label(card, "", 26, 0.72f, 0.82f, Paper);
         promptLabel = Label(card, "", 68, 0.57f, 0.72f, Accent);
         cueRow = new GameObject("Image and text cues", typeof(RectTransform), typeof(HorizontalLayoutGroup))
@@ -85,6 +98,11 @@ public sealed class RecitationPrototype : MonoBehaviour
         cueLayout.childForceExpandHeight = true;
         cueRow.gameObject.SetActive(false);
         progressLabel = Label(card, "", 22, 0.96f, 1f, Paper);
+        scoreLabel = Label(card, "", 22, 0.015f, 0.07f, Paper);
+        stageSelect = MakeButton(card, "Stage selection", Copy("ステージ選択", "Stages"), 0.075f, 0.14f,
+            0.05f, 0.49f, () => { selecting = true; transcript = ""; Render(); }, out _);
+        nextStage = MakeButton(card, "Next stage", Copy("次のステージ", "Next stage"), 0.075f, 0.14f,
+            0.51f, 0.95f, () => SelectStage(stageIndex + 1), out _);
         countdown = Label(card, "", 36, 0.44f, 0.57f, Paper);
         status = Label(card, "", 27, 0.36f, 0.44f, Paper);
         transcriptLabel = Label(card, "", 24, 0.27f, 0.36f, Accent);
@@ -101,6 +119,19 @@ public sealed class RecitationPrototype : MonoBehaviour
             0.12f, 0.88f, () => PollVoice(true), out _);
 #endif
 
+        var menu = new GameObject("Stage selection", typeof(RectTransform)).GetComponent<RectTransform>();
+        Place(menu, root, Vector2.zero, Vector2.one);
+        selection = menu.gameObject;
+        Label(menu, Copy("ステージを選ぶ", "Choose a stage"), 32, 0.70f, 0.82f, Paper);
+        for (int i = 0; i < stages.Length; i++)
+        {
+            int index = i;
+            float top = 0.67f - i * 0.17f;
+            MakeButton(menu, "Stage " + (i + 1),
+                Copy($"{i + 1}. {stages[i].title}（{stages[i].difficulty}）", $"Stage {i + 1} - {stages[i].rounds.Length} steps"),
+                top - 0.13f, top, 0.08f, 0.92f, () => SelectStage(index), out _);
+        }
+
         if (EventSystem.current == null)
         {
             var events = new GameObject("Event System", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -112,6 +143,8 @@ public sealed class RecitationPrototype : MonoBehaviour
 
     private void Update()
     {
+        if (selecting)
+            return;
         round.Tick(Now);
 #if UNITY_ANDROID && !UNITY_EDITOR
         if (round.State == RecitationRound.Phase.Listening)
@@ -122,8 +155,25 @@ public sealed class RecitationPrototype : MonoBehaviour
         Render();
     }
 
+    private void SelectStage(int index)
+    {
+        if (index < 0 || index >= stages.Length)
+            return;
+        stageIndex = index;
+        round = new RecitationRound(stages[index]);
+        transcript = "";
+        selecting = false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        voiceError = false;
+        recognitionTiming = "";
+#endif
+        Render();
+    }
+
     public void SubmitTranscript(string finalTranscript)
     {
+        if (selecting)
+            return;
         round.Submit(finalTranscript, Now);
         if (round.State is RecitationRound.Phase.Correct or RecitationRound.Phase.Incorrect)
             transcript = finalTranscript;
@@ -161,11 +211,18 @@ public sealed class RecitationPrototype : MonoBehaviour
 
     private void Render()
     {
+        selection.SetActive(selecting);
+        gameplay.SetActive(!selecting);
+        if (selecting)
+            return;
         bool completed = round.State == RecitationRound.Phase.Completed;
         progressLabel.text = round.HasStage
-            ? Copy($"段階 {round.RoundNumber} / {round.RoundCount}", $"Step {round.RoundNumber} / {round.RoundCount}") : "";
+            ? Copy($"{stageIndex + 1}. {stages[stageIndex].title}  {round.RoundNumber} / {round.RoundCount}", $"Stage {stageIndex + 1} - Step {round.RoundNumber} / {round.RoundCount}") : "";
         bool listening = round.State == RecitationRound.Phase.Listening;
         bool ready = round.State == RecitationRound.Phase.Ready;
+        stageSelect.gameObject.SetActive(ready || completed);
+        nextStage.gameObject.SetActive(completed && stageIndex + 1 < stages.Length);
+        scoreLabel.text = Copy($"スコア {round.Score}  コンボ {round.Combo}", $"Score {round.Score}  Combo {round.Combo}");
         instructionLabel.text = round.IsSequence
             ? Copy("左から順に、つなげて唱える", "Say the sounds together, from left to right")
             : string.IsNullOrEmpty(round.Hint)
@@ -203,6 +260,12 @@ public sealed class RecitationPrototype : MonoBehaviour
         transcriptLabel.text = string.IsNullOrWhiteSpace(visibleTranscript)
             ? ""
             : Copy("聞き取った内容  ", "Heard: ") + visibleTranscript.Trim();
+        if (completed)
+        {
+            status.text = Copy($"評価 {round.Grade}  スコア {round.Score}", $"Rank {round.Grade}  Score {round.Score}");
+            transcriptLabel.text = Copy($"正解率 {round.Accuracy:0}%  最大コンボ {round.MaxCombo}  失敗 {round.Failures}",
+                $"Accuracy {round.Accuracy:0}%  Best combo {round.MaxCombo}  Misses {round.Failures}");
+        }
         actionCaption.text = completed ? Copy("もう一度遊ぶ", "Play again")
             : ready ? Copy("始める", "Start")
             : round.HasStage && round.State != RecitationRound.Phase.Correct ? Copy("もう一度", "Try again")
@@ -219,6 +282,7 @@ public sealed class RecitationPrototype : MonoBehaviour
         else if (listening)
             status.text = Copy("マイクに話してください", "Speak into the microphone");
 
+        stageSelect.gameObject.SetActive((ready || completed) && !preparing);
         action.gameObject.SetActive(!listening && !preparing);
         finish.gameObject.SetActive(listening);
         correct.gameObject.SetActive(false);
