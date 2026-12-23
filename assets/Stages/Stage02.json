@@ -1,0 +1,88 @@
+{
+  "title": "右から唱える",
+  "difficulty": "初級",
+  "rounds": [
+    {
+      "introduction": "右から左へ、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "なむ"
+        }
+      ]
+    },
+    {
+      "introduction": "右から左へ、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "なむ"
+        }
+      ]
+    },
+    {
+      "introduction": "右から左へ、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "あみ"
+        }
+      ]
+    },
+    {
+      "introduction": "右から左へ、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "ぶつ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "だ"
+        }
+      ]
+    },
+    {
+      "introduction": "右から左へ、つなげて唱える",
+      "timeLimitSeconds": 8,
+      "cues": [
+        {
+          "reading": "だ"
+        },
+        {
+          "reading": "なむ"
+        },
+        {
+          "reading": "あみ"
+        },
+        {
+          "reading": "ぶつ"
+        }
+      ]
+    }
+  ],
+  "rightToLeft": true
+}

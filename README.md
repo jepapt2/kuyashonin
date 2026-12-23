@@ -1,41 +1,56 @@
 # 空也上人
 
-声でひらがなや短い音の並びを唱える、Unity 2Dの音声認識ゲームです。Androidの試作は日本語をオフラインで認識します。
+声で読みを唱える2Dゲーム。開発の標準環境をGodot 4 / GDScriptへ移行しました。
+現在のGodot版はキーボードによる仮入力で遊べる試作です。マイク録音・Vosk音声認識は未接続です。
 
 ## 起動
 
-1. Unity Hubで、このリポジトリのルートをプロジェクトとして開く。
-2. `ProjectSettings/ProjectVersion.txt` に記載のUnity Editorを使う。
-3. `Assets/Scenes/SampleScene.unity` を開いて Play を押す。エディターでは仮の入力で判定を試せる。
+1. Godot **4.5.1の通常版**を用意する（C#/.NET版は不要）。
+2. リポジトリ直下の `project.godot` をインポートする。
+3. F5で実行し、ステージを選択する。
+4. 「回答を始める」を押し、ひらがなをつなげて入力してEnterまたは「回答する」を押す。
 
-Android実機では、Unity Hubで Android Build Support（SDK・NDK・OpenJDKを含む）を追加する。Unityの Build Profiles で Android のプロファイルを作成して有効化し、USBデバッグを許可した端末をつないで Build And Run を実行する。
+Compatibilityレンダラー、1280×720の横画面が基準です。
+Android先行、iOSは将来の対象です。Godot版のAndroid書き出し・実機動作とSwitch対応は未検証です。
 
-Voskの日本語モデルは `Models/vosk-model-small-ja-0.22.zip` にあり、Androidビルドに同梱される。
+## 遊び方
 
-## 試作譜面
+| ステージ | 難易度 | 内容 | 制限時間 |
+| --- | --- | --- | --- |
+| 1 読みの練習 | 入門 | 単体・累積・並べ替え・写真入り、11問 | 各8秒 |
+| 2 右から唱える | 初級 | 2〜4個を右から左に読む、5問 | 各8秒 |
+| 3 長い並びに挑戦 | 中級 | 4〜6個の並び、5問 | 各6秒 |
 
-`Assets/Resources/Stages/Stage01.json` の順に、文字だけのお題と写真入りのお題が出る。
-`reading` は唱える読み、`image` は Resources からの拡張子なしの画像パス、`showReading` は写真への読み仮名表示。
-各お題の `timeLimitSeconds` で制限時間を指定する。
+開始前の説明中はタイマーが進みません。正解・不正解・時間切れの後は「次へ」で進みます。
+最終問では結果を表示し、再プレイ・次ステージ・ステージ選択へ移れます。
+正解は1,000点、連続正解は最大400点のコンボボーナス。不正解と時間切れは加点なしでコンボが切れます。
+詳細は[ゲームルール](docs/game-rules.md)を参照してください。
 
-傘の写真は [Folded Umbrella.jpg（Swethasakthivel、CC0 1.0）](https://commons.wikimedia.org/wiki/File:Folded_Umbrella.jpg)。
+## 構成
 
-ステージ01は「なむ・あみ・だ・ぶつ」の単体練習と累積出題、写真入り出題の全8段階。
-各段階の `introduction` は録音開始前の説明として表示される。
-正解で次の段階へ進み、不正解・時間切れでは同じ段階をやり直す。
-最後の段階に正解するとステージクリアになり、「もう一度遊ぶ」で最初から再開できる。
-ステージを指定しない `RecitationRound` は従来の文字認識確認モードとして使える。
+- `main.tscn` / `main.gd`：画面とゲーム進行。
+- `assets/Stages/`：3ステージのJSONと写真。
+- `assets/UI/` / `assets/Fonts/`：紙・筆ボタン・和風フォント。
+- `Art/UI/`：SVGや画像生成指示の編集元。
+- `tests/smoke.gd`：判定・進行・画面構築のGodot統合テスト。
+- `legacy/unity/`：以前のUnity実装、音声認識、テストとデザイン検討。Godotのインポート対象外。
 
-## 実機なしの検証
+Godot側の素材とステージは `assets/` を編集します。Unity版との自動同期はありません。
+音声アダプターを追加する際は、確定した認識結果を `main.gd` の `submit_transcript` に渡します。
 
-Unity EditorのPlayで「仮入力・正しい文字」「仮入力・違う文字」を使い、進行と再挑戦を確認できる。
-録音開始前の説明中は制限時間が減らない。
+## 検証
 
-判定とステージ進行の自動テストは .NET 8 SDK で実行する（追加パッケージ不要）。
+Godotの実行ファイルを `godot` としてPATHに登録した環境で実行します。
 
 ```sh
-dotnet run --project Tests/RecitationRound/RecitationRound.Tests.csproj
+godot --headless --editor --import --quit
+godot --headless --script res://tests/smoke.gd
 ```
 
-正解・誤順・不足・重複・認識不能・無音・期限ちょうどの回答、再挑戦、クリア、再プレイを検証する。
-マイク入力、認識精度・遅延、権限、中断復帰の確認はAndroid実機で別途行う。
+同じ手順をGitHub Actionsでも実行します。画面の見た目・手動操作と実機の音声認識は別途確認が必要です。
+
+## 素材
+
+Kaisei Tokumin Boldのライセンスは `assets/Fonts/KaiseiTokumin-OFL.txt` を参照してください。
+傘の写真は [Folded Umbrella.jpg（Swethasakthivel、CC0 1.0）](https://commons.wikimedia.org/wiki/File:Folded_Umbrella.jpg)。
+紙や筆ボタンの制作指示は `Art/UI/`、過去のデザイン比較は `legacy/unity/docs/design/` に保存しています。

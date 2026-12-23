@@ -13,3 +13,7 @@
 /.utmp/
 /.idea/
 /build/
+
+# Godot imports and local export credentials
+/.godot/
+/export_credentials.cfg
