@@ -1,0 +1,15 @@
+/Library/
+/Temp/
+/Logs/
+/Obj/
+/UserSettings/
+/.vscode/
+/*.csproj
+/*.sln
+/*.slnx
+
+/Builds/
+
+/.utmp/
+/.idea/
+/build/
